@@ -1,0 +1,1779 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Organizador de mesas - Carmen María</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<style>
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #f5f1e8;
+  color: #30576d;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #30576d;
+  color: white;
+  padding: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 15px;
+}
+
+header h2 {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-weight: normal;
+}
+
+header a {
+  color: white;
+  text-decoration: none;
+  border: 1px solid #ffffff80;
+  padding: 10px 20px;
+  border-radius: 30px;
+}
+
+main {
+  max-width: 1350px;
+  margin: auto;
+  padding: 30px 20px;
+}
+
+h1, h2 {
+  font-family: Georgia, serif;
+  font-weight: normal;
+}
+
+.subtitle {
+  color: #88755f;
+  line-height: 1.6;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit,minmax(140px,1fr));
+  gap: 18px;
+  margin: 25px 0;
+}
+
+.stat {
+  background: white;
+  padding: 24px;
+  border-radius: 18px;
+  box-shadow: 0 8px 25px #00000008;
+}
+
+.stat strong {
+  display: block;
+  font-size: 30px;
+  margin-bottom: 8px;
+}
+
+.stat span {
+  color: #88755f;
+  font-size: 13px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 25px 0;
+}
+
+button {
+  background: #30576d;
+  color: white;
+  border: 0;
+  border-radius: 25px;
+  padding: 12px 18px;
+  cursor: pointer;
+  font-size: 13px;
+}
+
+button:hover {
+  opacity: .85;
+}
+
+button:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+.secondary {
+  background: #ad9168;
+}
+
+.danger {
+  background: #a45d52;
+}
+
+.panel {
+  background: white;
+  border-radius: 20px;
+  padding: 22px;
+  margin-bottom: 25px;
+}
+
+input, select {
+  border: 1px solid #d6cbb9;
+  padding: 10px;
+  border-radius: 8px;
+  color: #30576d;
+  background: #faf8f4;
+  max-width: 100%;
+}
+
+#buscarPersona {
+  width: 100%;
+  margin-bottom: 15px;
+}
+
+.mesas-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit,minmax(min(290px,100%),1fr));
+  gap: 22px;
+}
+
+.mesa-card {
+  background: white;
+  padding: 20px;
+  border-radius: 20px;
+  box-shadow: 0 8px 25px #00000008;
+  border: 2px solid transparent;
+  min-width: 0;
+}
+
+.mesa-card h2 {
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.mesa-dibujo {
+  display: block;
+  width: 100%;
+  max-width: 250px;
+  margin: 15px auto;
+}
+
+.mesa-info {
+  text-align: center;
+  color: #88755f;
+  margin-bottom: 20px;
+}
+
+.completa {
+  color: #a45d52;
+  font-weight: bold;
+}
+
+.persona {
+  background: #f7f4ed;
+  border: 1px solid #e3daca;
+  border-radius: 10px;
+  padding: 12px;
+  margin: 8px 0;
+  cursor: grab;
+  overflow-wrap: anywhere;
+}
+
+.persona strong {
+  display: block;
+  margin-bottom: 5px;
+}
+
+.persona small {
+  display: block;
+  color: #88755f;
+  margin: 5px 0;
+}
+
+.persona .alergias {
+  color: #a45d52;
+  font-size: 12px;
+}
+
+.persona-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.persona-controls select {
+  flex: 1;
+  min-width: 100px;
+}
+
+.persona-controls button {
+  padding: 8px 12px;
+  font-size: 11px;
+}
+
+.mesa-actions {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.arrastrando {
+  opacity: .45;
+}
+
+.destino-activo {
+  border-color: #b39665 !important;
+  background: #fffaf0 !important;
+}
+
+#sinAsignar {
+  min-height: 80px;
+  border: 2px dashed #d6cbb9;
+  padding: 15px;
+  border-radius: 14px;
+}
+
+.sin-asignar-grid {
+  display: grid;
+  grid-template-columns:
+    repeat(auto-fit,minmax(min(240px,100%),1fr));
+  gap: 10px;
+}
+
+.message {
+  padding: 10px 0;
+  text-align: center;
+}
+
+.error {
+  color: #a43737;
+}
+
+.success {
+  color: #287044;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+@media (max-width: 600px) {
+  main {
+    padding: 15px;
+  }
+
+  .stat, .panel, .mesa-card {
+    padding: 15px;
+  }
+
+  header h2 {
+    font-size: 21px;
+  }
+}
+
+@media print {
+
+  body {
+    background: white;
+    color: black;
+  }
+
+  header {
+    background: white;
+    color: black;
+  }
+
+  header a,
+  button,
+  select,
+  input,
+  .toolbar,
+  .persona-controls,
+  .mesa-actions,
+  #estado {
+    display: none !important;
+  }
+
+  main {
+    padding: 0;
+  }
+
+  .mesa-card, .panel {
+    box-shadow: none;
+    border: 1px solid #aaa;
+    break-inside: avoid;
+  }
+
+  .mesas-grid {
+    grid-template-columns: repeat(2,1fr);
+  }
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+  <h2>Comunión de Carmen María</h2>
+
+  <a href="panel.html">
+    ← Volver al panel
+  </a>
+
+</header>
+
+<main>
+
+<p id="estado" class="message" role="status">
+  Comprobando acceso autorizado...
+</p>
+
+<div id="contenido" hidden>
+
+  <h1>🪑 Organizador de mesas</h1>
+
+  <p class="subtitle">
+    Organiza a tus invitados, crea mesas y mueve
+    personas de una mesa a otra.
+    Los cambios se guardan automáticamente.
+  </p>
+
+  <div class="stats">
+
+    <div class="stat">
+      <strong id="totalPersonas">0</strong>
+      <span>Asistentes confirmados</span>
+    </div>
+
+    <div class="stat">
+      <strong id="totalAsignados">0</strong>
+      <span>Personas asignadas</span>
+    </div>
+
+    <div class="stat">
+      <strong id="totalSinAsignar">0</strong>
+      <span>Personas sin asignar</span>
+    </div>
+
+    <div class="stat">
+      <strong id="totalMesas">0</strong>
+      <span>Mesas creadas</span>
+    </div>
+
+    <div class="stat">
+      <strong id="totalLibres">0</strong>
+      <span>Plazas libres</span>
+    </div>
+
+  </div>
+
+  <div class="toolbar">
+
+    <button id="crearMesa">
+      ＋ Crear nueva mesa
+    </button>
+
+    <button id="actualizar">
+      Actualizar invitados
+    </button>
+
+    <button id="imprimir" class="secondary">
+      Imprimir mesas
+    </button>
+
+    <button id="exportar" class="secondary">
+      Exportar CSV
+    </button>
+
+  </div>
+
+  <section class="panel">
+
+    <h2>Personas sin asignar</h2>
+
+    <p class="subtitle">
+      Arrastra cada persona hasta su mesa
+      o utiliza el selector de destino.
+    </p>
+
+    <input type="search"
+      id="buscarPersona"
+      placeholder="Buscar invitado o acompañante..."
+      aria-label="Buscar persona">
+
+    <div id="sinAsignar"
+      class="sin-asignar-grid">
+    </div>
+
+  </section>
+
+  <h2>Distribución de mesas</h2>
+
+  <div id="listaMesas" class="mesas-grid"></div>
+
+</div>
+
+</main>
+
+<script>
+
+const SUPABASE_URL =
+  "https://lmmiokgimftzekjvzgre.supabase.co";
+
+const SUPABASE_KEY =
+  "sb_publishable_zrSbb4AJXAuRmL7sgTpaZg_zsWn_iq_";
+
+const ADMIN_ID =
+  "ac216e4f-2b11-49ff-af4a-e93f55ad0e2a";
+
+const supabaseClient =
+  supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_KEY
+  );
+
+const estado =
+  document.getElementById("estado");
+
+const contenido =
+  document.getElementById("contenido");
+
+const listaMesas =
+  document.getElementById("listaMesas");
+
+const sinAsignar =
+  document.getElementById("sinAsignar");
+
+const buscarPersona =
+  document.getElementById("buscarPersona");
+
+let mesas = [];
+let personas = [];
+let asignaciones = [];
+let ocupado = false;
+let personaArrastrada = null;
+
+function mensaje(texto, tipo = "") {
+
+  estado.textContent = texto;
+  estado.className = "message " + tipo;
+
+}
+
+function elemento(etiqueta, texto, clase) {
+
+  const nodo = document.createElement(etiqueta);
+
+  if (texto !== undefined) {
+    nodo.textContent = texto;
+  }
+
+  if (clase) {
+    nodo.className = clase;
+  }
+
+  return nodo;
+
+}
+
+function boton(texto, clase, accion) {
+
+  const b = elemento("button", texto, clase);
+
+  b.type = "button";
+  b.addEventListener("click", accion);
+
+  return b;
+
+}
+
+async function comprobarAcceso() {
+
+  const { data, error } =
+    await supabaseClient.auth.getUser();
+
+  if (
+    error ||
+    !data.user ||
+    data.user.id !== ADMIN_ID
+  ) {
+
+    contenido.hidden = true;
+
+    window.location.replace("admin.html");
+
+    return false;
+
+  }
+
+  return true;
+
+}
+
+async function leerTabla(tabla, columnas) {
+
+  const resultado = [];
+  const limite = 500;
+
+  for (let inicio = 0; ; inicio += limite) {
+
+    const { data, error } =
+      await supabaseClient
+        .from(tabla)
+        .select(columnas)
+        .order("id")
+        .range(inicio, inicio + limite - 1);
+
+    if (error) throw error;
+
+    resultado.push(...data);
+
+    if (data.length < limite) break;
+
+  }
+
+  return resultado;
+
+}
+
+function clavePersona(invitadoId, numero) {
+
+  return String(invitadoId) + "-" + numero;
+
+}
+
+function construirPersonas(invitados) {
+
+  const mapaAsignaciones = new Map(
+    asignaciones.map(a => [
+      clavePersona(
+        a.invitado_id,
+        a.numero_persona
+      ),
+      a
+    ])
+  );
+
+  personas = [];
+
+  for (const invitado of invitados) {
+
+    const asistencia =
+      String(invitado.asistencia || "")
+        .trim()
+        .toLowerCase();
+
+    if (!["si","sí"].includes(asistencia)) {
+      continue;
+    }
+
+    const cantidad =
+      Number(invitado.numero_asistentes);
+
+    if (
+      !Number.isSafeInteger(cantidad) ||
+      cantidad < 1 ||
+      cantidad > 500
+    ) {
+
+      throw new Error(
+        "Hay una confirmación con un número de asistentes inválido."
+      );
+
+    }
+
+    const nombrePrincipal =
+      [
+        invitado.nombre || "",
+        invitado.apellidos || ""
+      ].join(" ").trim() || "Invitado";
+
+    const acompanantes =
+      String(invitado.acompanantes || "")
+        .trim();
+
+    for (let numero = 1;
+         numero <= cantidad;
+         numero++) {
+
+      const clave =
+        clavePersona(invitado.id, numero);
+
+      const asignacion =
+        mapaAsignaciones.get(clave);
+
+      const nombreOriginal =
+        numero === 1
+          ? nombrePrincipal
+          : "Acompañante " +
+            (numero - 1) +
+            " de " +
+            nombrePrincipal;
+
+      const mesaValida =
+        asignacion &&
+        mesas.some(
+          m => m.id === asignacion.mesa_id
+        );
+
+      personas.push({
+
+        clave: clave,
+
+        invitado_id: invitado.id,
+
+        numero_persona: numero,
+
+        nombre: asignacion?.nombre_persona ||
+                nombreOriginal,
+
+        nombre_original: nombreOriginal,
+
+        nombre_persona:
+          asignacion?.nombre_persona || null,
+
+        familia: nombrePrincipal,
+
+        acompanantes: acompanantes,
+
+        alergias: invitado.alergias || "",
+
+        mesa_id:
+          mesaValida
+            ? asignacion.mesa_id
+            : null
+
+      });
+
+    }
+
+  }
+
+}
+
+async function cargarDatos() {
+
+  if (ocupado) return;
+
+  ocupado = true;
+  mensaje("Cargando organización...");
+
+  try {
+
+    if (!(await comprobarAcceso())) return;
+
+    const resultados = await Promise.all([
+
+      leerTabla(
+        "invitados",
+        "id,nombre,apellidos,asistencia,numero_asistentes,acompanantes,alergias"
+      ),
+
+      leerTabla("mesas", "*"),
+
+      leerTabla("asignaciones_mesas", "*")
+
+    ]);
+
+    mesas = resultados[1];
+
+    mesas.sort((a,b) =>
+      a.nombre.localeCompare(
+        b.nombre,
+        "es",
+        { numeric: true }
+      )
+    );
+
+    asignaciones = resultados[2];
+
+    construirPersonas(resultados[0]);
+
+    contenido.hidden = false;
+
+    renderizar();
+
+    mensaje("Organización actualizada.", "success");
+
+  } catch (error) {
+
+    console.error(error);
+
+    contenido.hidden = true;
+
+    mensaje(
+      "No se pudo cargar la organización: " +
+      error.message,
+      "error"
+    );
+
+  } finally {
+
+    ocupado = false;
+
+  }
+
+}
+
+function ocupantes(mesaId) {
+
+  return personas.filter(
+    p => p.mesa_id === mesaId
+  );
+
+}
+
+function actualizarEstadisticas() {
+
+  const asignados =
+    personas.filter(p => p.mesa_id).length;
+
+  const libres =
+    mesas.reduce((total, mesa) => {
+
+      return total + Math.max(
+        0,
+        mesa.capacidad -
+        ocupantes(mesa.id).length
+      );
+
+    },0);
+
+  document.getElementById("totalPersonas")
+    .textContent = personas.length;
+
+  document.getElementById("totalAsignados")
+    .textContent = asignados;
+
+  document.getElementById("totalSinAsignar")
+    .textContent = personas.length - asignados;
+
+  document.getElementById("totalMesas")
+    .textContent = mesas.length;
+
+  document.getElementById("totalLibres")
+    .textContent = libres;
+
+}
+
+function crearTarjetaPersona(persona) {
+
+  const tarjeta =
+    elemento("div", undefined, "persona");
+
+  tarjeta.draggable = true;
+
+  tarjeta.appendChild(
+    elemento("strong", "☰ " + persona.nombre)
+  );
+
+  if (persona.numero_persona > 1) {
+
+    tarjeta.appendChild(
+      elemento(
+        "small",
+        "Grupo: " + persona.familia
+      )
+    );
+
+    if (persona.acompanantes) {
+
+      tarjeta.appendChild(
+        elemento(
+          "small",
+          "Acompañantes declarados: " +
+          persona.acompanantes
+        )
+      );
+
+    }
+
+  }
+
+  if (
+    persona.alergias &&
+    !["no","ninguna","-"].includes(
+      persona.alergias.trim().toLowerCase()
+    )
+  ) {
+
+    tarjeta.appendChild(
+      elemento(
+        "small",
+        "Información de alergias del grupo: " +
+        persona.alergias,
+        "alergias"
+      )
+    );
+
+  }
+
+  const controles =
+    elemento(
+      "div",
+      undefined,
+      "persona-controls"
+    );
+
+  const selector =
+    document.createElement("select");
+
+  selector.setAttribute(
+    "aria-label",
+    "Cambiar mesa de " + persona.nombre
+  );
+
+  const opcionLibre =
+    new Option("Sin asignar", "");
+
+  selector.add(opcionLibre);
+
+  for (const mesa of mesas) {
+
+    const cantidad =
+      ocupantes(mesa.id).length;
+
+    const opcion =
+      new Option(
+        mesa.nombre +
+        " (" + cantidad +
+        "/" + mesa.capacidad + ")",
+        mesa.id
+      );
+
+    opcion.disabled =
+      cantidad >= mesa.capacidad &&
+      persona.mesa_id !== mesa.id;
+
+    selector.add(opcion);
+
+  }
+
+  selector.value = persona.mesa_id || "";
+
+  selector.addEventListener(
+    "change",
+    () => moverPersona(
+      persona.clave,
+      selector.value || null
+    )
+  );
+
+  controles.appendChild(selector);
+
+  controles.appendChild(
+    boton(
+      "Editar nombre",
+      "secondary",
+      () => editarNombre(persona)
+    )
+  );
+
+  tarjeta.appendChild(controles);
+
+  tarjeta.addEventListener(
+    "dragstart",
+    event => {
+
+      if (ocupado) {
+
+        event.preventDefault();
+        return;
+
+      }
+
+      personaArrastrada = persona.clave;
+
+      event.dataTransfer.setData(
+        "text/plain",
+        persona.clave
+      );
+
+      event.dataTransfer.effectAllowed =
+        "move";
+
+      tarjeta.classList.add("arrastrando");
+
+    }
+  );
+
+  tarjeta.addEventListener(
+    "dragend",
+    () => {
+
+      personaArrastrada = null;
+
+      tarjeta.classList.remove("arrastrando");
+
+      document.querySelectorAll(
+        ".destino-activo"
+      ).forEach(nodo =>
+        nodo.classList.remove("destino-activo")
+      );
+
+    }
+  );
+
+  return tarjeta;
+
+}
+
+function prepararDestino(zona, mesaId) {
+
+  zona.ondragover = event => {
+
+    if (ocupado || !personaArrastrada) return;
+
+    event.preventDefault();
+
+    event.dataTransfer.dropEffect = "move";
+
+    zona.classList.add("destino-activo");
+
+  };
+
+  zona.ondragleave = event => {
+
+    if (!zona.contains(event.relatedTarget)) {
+      zona.classList.remove("destino-activo");
+    }
+
+  };
+
+  zona.ondrop = event => {
+
+    event.preventDefault();
+
+    zona.classList.remove("destino-activo");
+
+    if (!personaArrastrada) return;
+
+    const clave = personaArrastrada;
+
+    personaArrastrada = null;
+
+    moverPersona(clave, mesaId);
+
+  };
+
+}
+
+function crearDibujoMesa(mesa, cantidad) {
+
+  const ns = "http://www.w3.org/2000/svg";
+
+  const svg =
+    document.createElementNS(ns, "svg");
+
+  svg.setAttribute("viewBox", "0 0 260 240");
+
+  svg.setAttribute(
+    "class",
+    "mesa-dibujo"
+  );
+
+  svg.setAttribute("role", "img");
+
+  svg.setAttribute(
+    "aria-label",
+    cantidad + " de " +
+    mesa.capacidad + " plazas ocupadas"
+  );
+
+  function figura(tipo, atributos) {
+
+    const nodo =
+      document.createElementNS(ns, tipo);
+
+    for (const [clave, valor]
+         of Object.entries(atributos)) {
+
+      nodo.setAttribute(clave, valor);
+
+    }
+
+    svg.appendChild(nodo);
+
+    return nodo;
+
+  }
+
+  figura("circle", {
+    cx: 130,
+    cy: 120,
+    r: 65,
+    fill: "#e9ddc7",
+    stroke: "#b39665",
+    "stroke-width": 2
+  });
+
+  const plazas = mesa.capacidad;
+
+  const tamano =
+    Math.min(
+      26,
+      Math.max(7, 510 / plazas)
+    );
+
+  for (let i = 0; i < plazas; i++) {
+
+    const angulo =
+      (i * 360 / plazas - 90) *
+      Math.PI / 180;
+
+    figura("rect", {
+
+      x: 130 +
+        91 * Math.cos(angulo) -
+        tamano / 2,
+
+      y: 120 +
+        91 * Math.sin(angulo) -
+        tamano / 2,
+
+      width: tamano,
+
+      height: tamano,
+
+      rx: 5,
+
+      fill:
+        i < cantidad
+          ? "#30576d"
+          : "#e4e6e8",
+
+      stroke: "#b7c1c6"
+
+    });
+
+  }
+
+  const texto = figura("text", {
+
+    x: 130,
+    y: 119,
+    fill: "#30576d",
+    "text-anchor": "middle",
+    "font-size": 23,
+    "font-weight": "bold"
+
+  });
+
+  texto.textContent =
+    cantidad + " / " + plazas;
+
+  const etiqueta = figura("text", {
+
+    x: 130,
+    y: 139,
+    fill: "#88755f",
+    "text-anchor": "middle",
+    "font-size": 12
+
+  });
+
+  etiqueta.textContent = "Plazas ocupadas";
+
+  return svg;
+
+}
+
+function renderizar() {
+
+  actualizarEstadisticas();
+
+  listaMesas.replaceChildren();
+
+  sinAsignar.replaceChildren();
+
+  prepararDestino(sinAsignar, null);
+
+  const busqueda =
+    buscarPersona.value
+      .trim()
+      .toLowerCase();
+
+  const pendientes = personas.filter(p =>
+
+    !p.mesa_id &&
+
+    (
+      p.nombre + " " + p.familia
+    ).toLowerCase().includes(busqueda)
+
+  );
+
+  for (const persona of pendientes) {
+
+    sinAsignar.appendChild(
+      crearTarjetaPersona(persona)
+    );
+
+  }
+
+  if (!pendientes.length) {
+
+    sinAsignar.appendChild(
+      elemento(
+        "p",
+        busqueda
+          ? "No hay coincidencias."
+          : "No hay personas pendientes de asignar."
+      )
+    );
+
+  }
+
+  for (const mesa of mesas) {
+
+    const tarjeta =
+      elemento(
+        "section",
+        undefined,
+        "mesa-card"
+      );
+
+    prepararDestino(tarjeta, mesa.id);
+
+    tarjeta.appendChild(
+      elemento("h2", mesa.nombre)
+    );
+
+    const invitados = ocupantes(mesa.id);
+
+    tarjeta.appendChild(
+      crearDibujoMesa(
+        mesa,
+        invitados.length
+      )
+    );
+
+    const libres =
+      mesa.capacidad - invitados.length;
+
+    const informacion =
+      libres < 0
+        ? "Aforo superado: " +
+          Math.abs(libres) + " personas"
+        : libres === 0
+          ? "Mesa completa"
+          : libres + " plazas libres";
+
+    tarjeta.appendChild(
+      elemento(
+        "p",
+        informacion,
+        libres <= 0
+          ? "mesa-info completa"
+          : "mesa-info"
+      )
+    );
+
+    for (const persona of invitados) {
+
+      tarjeta.appendChild(
+        crearTarjetaPersona(persona)
+      );
+
+    }
+
+    if (!invitados.length) {
+
+      tarjeta.appendChild(
+        elemento(
+          "p",
+          "Arrastra aquí a tus invitados.",
+          "mesa-info"
+        )
+      );
+
+    }
+
+    const acciones =
+      elemento(
+        "div",
+        undefined,
+        "mesa-actions"
+      );
+
+    acciones.appendChild(
+      boton(
+        "Editar mesa",
+        "secondary",
+        () => editarMesa(mesa)
+      )
+    );
+
+    acciones.appendChild(
+      boton(
+        "Eliminar mesa",
+        "danger",
+        () => eliminarMesa(mesa)
+      )
+    );
+
+    tarjeta.appendChild(acciones);
+
+    listaMesas.appendChild(tarjeta);
+
+  }
+
+  if (!mesas.length) {
+
+    listaMesas.appendChild(
+      elemento(
+        "p",
+        "Todavía no hay mesas. Pulsa Crear nueva mesa."
+      )
+    );
+
+  }
+
+}
+
+async function ejecutarCambio(accion, texto) {
+
+  if (ocupado) return;
+
+  ocupado = true;
+
+  let correcto = false;
+
+  mensaje("Guardando cambios...");
+
+  try {
+
+    if (!(await comprobarAcceso())) return;
+
+    await accion();
+
+    correcto = true;
+
+  } catch (error) {
+
+    console.error(error);
+
+    mensaje(
+      "No se pudo completar el cambio: " +
+      error.message,
+      "error"
+    );
+
+    renderizar();
+
+  } finally {
+
+    ocupado = false;
+
+  }
+
+  if (correcto) {
+
+    await cargarDatos();
+
+    if (!contenido.hidden) {
+      mensaje(texto, "success");
+    }
+
+  }
+
+}
+
+async function guardarPersona(
+  persona,
+  mesaId,
+  nombrePersonalizado
+) {
+
+  const { data, error } =
+    await supabaseClient
+      .from("asignaciones_mesas")
+      .upsert({
+
+        invitado_id: persona.invitado_id,
+
+        numero_persona:
+          persona.numero_persona,
+
+        nombre_persona:
+          nombrePersonalizado,
+
+        mesa_id: mesaId
+
+      },{
+        onConflict:
+          "invitado_id,numero_persona"
+      })
+      .select("id")
+      .single();
+
+  if (error || !data) {
+
+    throw error ||
+      new Error("Asignación no guardada.");
+
+  }
+
+}
+
+async function moverPersona(clave, mesaId) {
+
+  if (ocupado) {
+
+    renderizar();
+    return;
+
+  }
+
+  const persona =
+    personas.find(p => p.clave === clave);
+
+  if (!persona) return;
+
+  if (persona.mesa_id === mesaId) return;
+
+  if (mesaId) {
+
+    const mesa =
+      mesas.find(m => m.id === mesaId);
+
+    if (!mesa) {
+
+      mensaje("La mesa no existe.", "error");
+      renderizar();
+      return;
+
+    }
+
+    if (
+      ocupantes(mesaId).length >=
+      mesa.capacidad
+    ) {
+
+      alert("Esta mesa está completa.");
+
+      renderizar();
+
+      return;
+
+    }
+
+  }
+
+  await ejecutarCambio(
+
+    () => guardarPersona(
+      persona,
+      mesaId,
+      persona.nombre_persona
+    ),
+
+    "Distribución guardada correctamente."
+
+  );
+
+}
+
+async function editarNombre(persona) {
+
+  if (ocupado) return;
+
+  const nombre = prompt(
+    "Introduce el nombre de esta persona:",
+    persona.nombre
+  );
+
+  if (nombre === null) return;
+
+  const limpio = nombre.trim();
+
+  if (!limpio || limpio.length > 150) {
+
+    alert("Introduce un nombre válido.");
+
+    return;
+
+  }
+
+  await ejecutarCambio(
+
+    () => guardarPersona(
+      persona,
+      persona.mesa_id,
+      limpio
+    ),
+
+    "Nombre actualizado correctamente."
+
+  );
+
+}
+
+function pedirCapacidad(actual) {
+
+  const valor = prompt(
+    "Número de plazas de la mesa (1 a 50):",
+    String(actual)
+  );
+
+  if (valor === null) return null;
+
+  const numero = Number(valor);
+
+  if (
+    !Number.isInteger(numero) ||
+    numero < 1 ||
+    numero > 50
+  ) {
+
+    alert(
+      "Introduce un número entero entre 1 y 50."
+    );
+
+    return null;
+
+  }
+
+  return numero;
+
+}
+
+async function crearMesa() {
+
+  if (ocupado) return;
+
+  const nombre = prompt(
+    "Nombre de la nueva mesa:",
+    "Mesa " + (mesas.length + 1)
+  );
+
+  if (nombre === null) return;
+
+  if (
+    !nombre.trim() ||
+    nombre.trim().length > 100
+  ) {
+
+    alert("Introduce un nombre válido.");
+
+    return;
+
+  }
+
+  const capacidad = pedirCapacidad(8);
+
+  if (capacidad === null) return;
+
+  await ejecutarCambio(
+
+    async () => {
+
+      const { error } =
+        await supabaseClient
+          .from("mesas")
+          .insert({
+
+            nombre: nombre.trim(),
+
+            capacidad: capacidad
+
+          });
+
+      if (error) throw error;
+
+    },
+
+    "Mesa creada correctamente."
+
+  );
+
+}
+
+async function editarMesa(mesa) {
+
+  if (ocupado) return;
+
+  const nombre = prompt(
+    "Nombre de la mesa:",
+    mesa.nombre
+  );
+
+  if (nombre === null) return;
+
+  if (
+    !nombre.trim() ||
+    nombre.trim().length > 100
+  ) {
+
+    alert("Introduce un nombre válido.");
+
+    return;
+
+  }
+
+  const capacidad =
+    pedirCapacidad(mesa.capacidad);
+
+  if (capacidad === null) return;
+
+  if (
+    capacidad < ocupantes(mesa.id).length
+  ) {
+
+    alert(
+      "La capacidad no puede ser inferior al número de personas asignadas."
+    );
+
+    return;
+
+  }
+
+  await ejecutarCambio(
+
+    async () => {
+
+      const { data, error } =
+        await supabaseClient
+          .from("mesas")
+          .update({
+
+            nombre: nombre.trim(),
+
+            capacidad: capacidad
+
+          })
+          .eq("id", mesa.id)
+          .select("id")
+          .single();
+
+      if (error || !data) {
+        throw error ||
+          new Error("Mesa no actualizada.");
+      }
+
+    },
+
+    "Mesa modificada correctamente."
+
+  );
+
+}
+
+async function eliminarMesa(mesa) {
+
+  if (ocupado) return;
+
+  const aceptar = confirm(
+
+    "¿Eliminar " + mesa.nombre + "?\n\n" +
+
+    "Sus ocupantes volverán a estar sin asignar. No se eliminarán sus confirmaciones de asistencia."
+
+  );
+
+  if (!aceptar) return;
+
+  await ejecutarCambio(
+
+    async () => {
+
+      const { data, error } =
+        await supabaseClient
+          .from("mesas")
+          .delete()
+          .eq("id", mesa.id)
+          .select("id")
+          .single();
+
+      if (error || !data) {
+        throw error ||
+          new Error("Mesa no eliminada.");
+      }
+
+    },
+
+    "Mesa eliminada. Invitados conservados."
+
+  );
+
+}
+
+function campoCSV(valor) {
+
+  let texto = String(valor ?? "");
+
+  if (/^[\s]*[=+\-@]|^[\t\r\n]/.test(texto)) {
+    texto = "'" + texto;
+  }
+
+  return '"' +
+    texto.replace(/"/g, '""') +
+    '"';
+
+}
+
+function exportarCSV() {
+
+  if (ocupado || contenido.hidden) return;
+
+  const filas = [
+
+    [
+      "Mesa",
+      "Nombre",
+      "Grupo familiar",
+      "Alergias del grupo"
+    ]
+
+  ];
+
+  const ordenadas = [...personas];
+
+  ordenadas.sort((a,b) => {
+
+    const mesaA =
+      mesas.find(m => m.id === a.mesa_id)
+        ?.nombre || "Sin asignar";
+
+    const mesaB =
+      mesas.find(m => m.id === b.mesa_id)
+        ?.nombre || "Sin asignar";
+
+    return mesaA.localeCompare(
+      mesaB,
+      "es",
+      { numeric: true }
+    );
+
+  });
+
+  for (const persona of ordenadas) {
+
+    const mesa =
+      mesas.find(
+        m => m.id === persona.mesa_id
+      );
+
+    filas.push([
+
+      mesa?.nombre || "Sin asignar",
+
+      persona.nombre,
+
+      persona.familia,
+
+      persona.alergias
+
+    ]);
+
+  }
+
+  const csv =
+    "\uFEFF" +
+    filas.map(
+      fila => fila.map(campoCSV).join(";")
+    ).join("\r\n");
+
+  const archivo = new Blob(
+    [csv],
+    { type: "text/csv;charset=utf-8;" }
+  );
+
+  const url = URL.createObjectURL(archivo);
+
+  const enlace =
+    document.createElement("a");
+
+  enlace.href = url;
+
+  enlace.download =
+    "Distribucion-mesas-Carmen-Maria.csv";
+
+  document.body.appendChild(enlace);
+
+  enlace.click();
+
+  enlace.remove();
+
+  setTimeout(
+    () => URL.revokeObjectURL(url),
+    1000
+  );
+
+}
+
+document.getElementById("crearMesa")
+  .addEventListener("click", crearMesa);
+
+document.getElementById("actualizar")
+  .addEventListener("click", cargarDatos);
+
+document.getElementById("imprimir")
+  .addEventListener("click", () => {
+
+    if (ocupado || contenido.hidden) return;
+
+    buscarPersona.value = "";
+
+    renderizar();
+
+    window.print();
+
+  });
+
+document.getElementById("exportar")
+  .addEventListener("click", exportarCSV);
+
+buscarPersona.addEventListener(
+  "input",
+  renderizar
+);
+
+supabaseClient.auth.onAuthStateChange(
+  (evento) => {
+
+    if (evento === "SIGNED_OUT") {
+
+      contenido.hidden = true;
+
+      listaMesas.replaceChildren();
+
+      sinAsignar.replaceChildren();
+
+      window.location.replace("admin.html");
+
+    }
+
+  }
+);
+
+cargarDatos();
+
+</script>
+
+</body>
+</html>
